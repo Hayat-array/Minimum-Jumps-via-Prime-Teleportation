@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LC 3629 · Prime Teleportation Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Bebas+Neue&family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #09090f;
+    --surface: #0f0f1a;
+    --card: #141424;
+    --border: #1e1e35;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #f59e0b;
+    --prime-color: #7c3aed;
+    --composite-color: #1e3a5f;
+    --visited-color: #065f46;
+    --active-color: #f59e0b;
+    --teleport-color: #ec4899;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --green: #10b981;
+    --red: #ef4444;
+    --mono: 'JetBrains Mono', monospace;
+    --display: 'Bebas Neue', cursive;
+    --body: 'Space Grotesk', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── HEADER ─── */
+  .hero {
+    position: relative;
+    padding: 3rem 2rem 2rem;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(124,58,237,.25) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    background: rgba(124,58,237,.15);
+    border: 1px solid rgba(124,58,237,.4);
+    border-radius: 999px;
+    padding: .35rem 1rem;
+    font-size: .7rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #a78bfa;
+    margin-bottom: 1.2rem;
+  }
+
+  .hero h1 {
+    font-family: var(--display);
+    font-size: clamp(2.2rem, 5vw, 4rem);
+    letter-spacing: .06em;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 0%, #a78bfa 50%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    margin-top: .6rem;
+    font-size: .9rem;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* ─── TABS ─── */
+  .tabs {
+    display: flex;
+    gap: .5rem;
+    justify-content: center;
+    padding: 1.5rem 2rem .5rem;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: .75rem;
+    letter-spacing: .05em;
+    padding: .55rem 1.2rem;
+    transition: all .2s;
+  }
+
+  .tab-btn.active, .tab-btn:hover {
+    background: rgba(124,58,237,.2);
+    border-color: var(--accent);
+    color: #c4b5fd;
+  }
+
+  /* ─── SECTION ─── */
+  .section { display: none; padding: 1.5rem 1.5rem 3rem; max-width: 1200px; margin: 0 auto; }
+  .section.active { display: block; }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-title {
+    font-family: var(--display);
+    font-size: 1.4rem;
+    letter-spacing: .08em;
+    color: #a78bfa;
+    margin-bottom: 1rem;
+  }
+
+  .card p { font-size: .88rem; color: #94a3b8; line-height: 1.7; margin-bottom: .6rem; }
+
+  /* ─── CODE BLOCK ─── */
+  pre {
+    background: #060610;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 1.2rem;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: .78rem;
+    line-height: 1.8;
+    color: #cbd5e1;
+    margin: .8rem 0;
+  }
+
+  .kw { color: #c084fc; }
+  .fn { color: #67e8f9; }
+  .num { color: #fbbf24; }
+  .cmt { color: #475569; font-style: italic; }
+  .type { color: #34d399; }
+  .str { color: #fb7185; }
+
+  /* ─── COMPLEXITY PILLS ─── */
+  .complexity-row { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
+  .pill {
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: .72rem;
+    padding: .35rem .8rem;
+    letter-spacing: .04em;
+  }
+  .pill.time { background: rgba(6,182,212,.15); border: 1px solid rgba(6,182,212,.4); color: #67e8f9; }
+  .pill.space { background: rgba(16,185,129,.15); border: 1px solid rgba(16,185,129,.4); color: #6ee7b7; }
+  .pill.bad { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.4); color: #fca5a5; }
+
+  /* ─── VISUALIZER ─── */
+  .viz-controls {
+    display: flex;
+    gap: .75rem;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .viz-controls label {
+    font-size: .78rem;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .viz-controls input[type=text] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: .8rem;
+    padding: .5rem .9rem;
+    width: 280px;
+    outline: none;
+    transition: border-color .2s;
+  }
+
+  .viz-controls input:focus { border-color: var(--accent); }
+
+  .btn {
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+    padding: .55rem 1.2rem;
+    transition: all .2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #6d28d9; }
+
+  .btn-secondary {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: #c4b5fd; }
+
+  /* Array display */
+  .array-display {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+
+  .arr-cell {
+    position: relative;
+    min-width: 60px;
+    height: 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    transition: all .4s cubic-bezier(.4,0,.2,1);
+    cursor: default;
+    font-family: var(--mono);
+  }
+
+  .arr-cell .idx {
+    position: absolute;
+    top: 4px;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: .6rem;
+    color: var(--muted);
+  }
+
+  .arr-cell .val {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .arr-cell .tag {
+    font-size: .55rem;
+    margin-top: 2px;
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  .arr-cell.prime { border-color: var(--prime-color); background: rgba(124,58,237,.18); }
+  .arr-cell.prime .tag { background: rgba(124,58,237,.3); color: #c4b5fd; }
+  .arr-cell.visited { border-color: var(--green); background: rgba(16,185,129,.12); }
+  .arr-cell.current { border-color: var(--active-color); background: rgba(245,158,11,.18); box-shadow: 0 0 16px rgba(245,158,11,.4); transform: scale(1.08); }
+  .arr-cell.teleport-src { border-color: var(--teleport-color); background: rgba(236,72,153,.18); animation: pulse-teleport 1s infinite alternate; }
+  .arr-cell.teleport-dst { border-color: var(--accent2); background: rgba(6,182,212,.18); }
+  .arr-cell.start { border-color: var(--green); }
+  .arr-cell.end { border-color: #f97316; }
+
+  @keyframes pulse-teleport {
+    from { box-shadow: 0 0 8px rgba(236,72,153,.4); }
+    to   { box-shadow: 0 0 24px rgba(236,72,153,.8); }
+  }
+
+  /* BFS level info */
+  .bfs-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: .8rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .bfs-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .8rem 1rem;
+    font-family: var(--mono);
+  }
+
+  .bfs-stat .label { font-size: .62rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+  .bfs-stat .value { font-size: 1.4rem; font-weight: 700; color: #a78bfa; margin-top: .2rem; }
+
+  /* Log */
+  .step-log {
+    background: #060610;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+    max-height: 200px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: .72rem;
+    line-height: 1.9;
+  }
+
+  .log-entry { padding: .1rem 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+  .log-entry .step-num { color: var(--accent); }
+  .log-entry.teleport { color: #f472b6; }
+  .log-entry.move { color: #67e8f9; }
+  .log-entry.found { color: #34d399; font-weight: 700; }
+
+  /* ─── COMPARISON TABLE ─── */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 768px) { .compare-grid { grid-template-columns: 1fr; } }
+
+  .approach-card {
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    padding: 1.2rem;
+    transition: border-color .2s;
+  }
+
+  .approach-card.brute { border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.04); }
+  .approach-card.better { border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.04); }
+  .approach-card.optimal { border-color: rgba(16,185,129,.4); background: rgba(16,185,129,.04); }
+
+  .approach-title {
+    font-family: var(--display);
+    font-size: 1.2rem;
+    letter-spacing: .08em;
+    margin-bottom: .5rem;
+  }
+
+  .approach-card.brute .approach-title { color: #fca5a5; }
+  .approach-card.better .approach-title { color: #fcd34d; }
+  .approach-card.optimal .approach-title { color: #6ee7b7; }
+
+  .approach-card p { font-size: .8rem; color: #94a3b8; line-height: 1.65; margin-bottom: .5rem; }
+
+  /* ─── LEGEND ─── */
+  .legend {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .72rem;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+
+  /* ─── GRAPH VIZ ─── */
+  .graph-canvas-wrap {
+    background: #060610;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+
+  canvas { display: block; width: 100%; }
+
+  /* ─── PRIME TABLE ─── */
+  .prime-buckets {
+    display: flex;
+    gap: .6rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .bucket {
+    background: rgba(124,58,237,.1);
+    border: 1px solid rgba(124,58,237,.3);
+    border-radius: 8px;
+    padding: .4rem .8rem;
+    font-family: var(--mono);
+    font-size: .72rem;
+  }
+
+  .bucket .bp { color: #a78bfa; font-weight: 700; }
+  .bucket .bi { color: #67e8f9; }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+
+  /* ─── SPEED SLIDER ─── */
+  input[type=range] {
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    outline: none;
+    width: 100px;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  /* ─── STEP CONTROLS ─── */
+  .step-controls { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 600px) {
+    .arr-cell { min-width: 48px; height: 58px; }
+    .arr-cell .val { font-size: .9rem; }
+    .compare-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ─── ALGO BOX ─── */
+  .algo-steps { counter-reset: step; }
+  .algo-step {
+    counter-increment: step;
+    display: flex;
+    gap: .8rem;
+    align-items: flex-start;
+    padding: .7rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .algo-step::before {
+    content: counter(step);
+    min-width: 24px;
+    height: 24px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .7rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .algo-step p { font-size: .83rem; color: #94a3b8; line-height: 1.6; padding-top: 2px; }
+  .algo-step strong { color: #e2e8f0; }
+
+  .highlight { color: #fbbf24; font-weight: 600; }
+
+  /* ─── BREADCRUMB ─── */
+  .path-display {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .3rem;
+    padding: .8rem 1rem;
+    background: var(--surface);
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: .78rem;
+    margin-bottom: 1rem;
+  }
+
+  .path-node {
+    padding: .2rem .6rem;
+    border-radius: 6px;
+    background: rgba(124,58,237,.2);
+    color: #c4b5fd;
+  }
+
+  .path-node.teleport-node { background: rgba(236,72,153,.2); color: #f9a8d4; }
+  .path-arrow { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">🔢 LeetCode 3629 · Medium · BFS + Primes</div>
+  <h1>Minimum Jumps via Prime Teleportation</h1>
+  <p class="hero-sub">Brute Force → Better → Optimal · Interactive BFS Visualizer</p>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('problem')">📘 Problem</button>
+  <button class="tab-btn" onclick="showTab('brute')">🐢 Brute Force</button>
+  <button class="tab-btn" onclick="showTab('better')">⚡ Better</button>
+  <button class="tab-btn" onclick="showTab('optimal')">🚀 Optimal</button>
+  <button class="tab-btn" onclick="showTab('compare')">📊 Compare</button>
+  <button class="tab-btn" onclick="showTab('visualizer')">🎮 Visualizer</button>
+</div>
+
+<!-- ══════════ PROBLEM ══════════ -->
+<div id="tab-problem" class="section active">
+  <div class="card">
+    <div class="card-title">📘 Problem Statement</div>
+    <p>You are given an integer array <code style="color:#fbbf24">nums</code> of length <code style="color:#fbbf24">n</code>. Start at index <strong>0</strong>, reach index <strong>n − 1</strong> in minimum jumps.</p>
+    <p>From any index <code style="color:#67e8f9">i</code>, you may:</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0">
+      <div class="approach-card" style="border-color:rgba(6,182,212,.4);background:rgba(6,182,212,.06)">
+        <div style="font-family:var(--display);font-size:1.1rem;color:#67e8f9;letter-spacing:.08em;margin-bottom:.5rem">Adjacent Step</div>
+        <p>Jump to <code style="color:#fbbf24">i + 1</code> or <code style="color:#fbbf24">i − 1</code> (if within bounds).</p>
+      </div>
+      <div class="approach-card" style="border-color:rgba(124,58,237,.4);background:rgba(124,58,237,.06)">
+        <div style="font-family:var(--display);font-size:1.1rem;color:#a78bfa;letter-spacing:.08em;margin-bottom:.5rem">Prime Teleportation</div>
+        <p>If <code style="color:#fbbf24">nums[i]</code> is prime <code style="color:#fbbf24">p</code>, teleport to any <code style="color:#fbbf24">j ≠ i</code> where <code style="color:#fbbf24">nums[j] % p == 0</code>.</p>
+      </div>
+    </div>
+    <p style="color:#e2e8f0">Return the <strong>minimum number of jumps</strong> to reach index <code style="color:#fbbf24">n − 1</code>.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔑 Key Insight — Graph Model</div>
+    <div class="algo-steps">
+      <div class="algo-step"><p>Every array <strong>index</strong> is a <strong>graph node</strong>.</p></div>
+      <div class="algo-step"><p>Adjacent moves <code style="color:#67e8f9">i → i±1</code> are <strong>normal edges</strong>.</p></div>
+      <div class="algo-step"><p>Prime teleportation adds <strong>long-range edges</strong> between any two indices sharing a prime divisor.</p></div>
+      <div class="algo-step"><p><strong>BFS on unweighted graphs gives the shortest path</strong> — each level = one jump.</p></div>
+    </div>
+    <div class="complexity-row">
+      <span class="pill time">⏱ Optimal: O(n log log MAX)</span>
+      <span class="pill space">🗂 Space: O(n + MAX)</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📦 Examples</div>
+    <p><strong style="color:#e2e8f0">Example 1:</strong> <code style="color:#fbbf24">nums = [1, 2, 4, 6]</code> → <span style="color:#34d399">Output: 2</span></p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:.8rem 0">
+      <div class="arr-cell start"><span class="idx">0</span><span class="val">1</span><span class="tag" style="background:rgba(16,185,129,.2);color:#6ee7b7">START</span></div>
+      <div class="arr-cell prime"><span class="idx">1</span><span class="val">2</span><span class="tag">PRIME</span></div>
+      <div class="arr-cell"><span class="idx">2</span><span class="val">4</span><span class="tag" style="background:rgba(100,116,139,.1);color:#64748b">2×2</span></div>
+      <div class="arr-cell end"><span class="idx">3</span><span class="val">6</span><span class="tag" style="background:rgba(249,115,22,.2);color:#fb923c">END</span></div>
+    </div>
+    <p>Path: <code style="color:#67e8f9">0 →(adj) 1 →(teleport via 2) 3</code> = <strong style="color:#34d399">2 jumps</strong></p>
+    <p style="margin-top:.5rem"><strong style="color:#e2e8f0">Example 2:</strong> <code style="color:#fbbf24">nums = [1, 3, 5, 7]</code> → <span style="color:#34d399">Output: 3</span> (all primes, no shared factors, walk step by step)</p>
+  </div>
+</div>
+
+<!-- ══════════ BRUTE FORCE ══════════ -->
+<div id="tab-brute" class="section">
+  <div class="card">
+    <div class="card-title">🐢 Brute Force — DFS / Naive BFS</div>
+    <p>The simplest approach: from each index, try all reachable positions by scanning the entire array for teleportation targets.</p>
+    <p>For each prime value at index <code style="color:#fbbf24">i</code>, iterate every index <code style="color:#fbbf24">j</code> from 0 to n−1 to check divisibility. No preprocessing.</p>
+    <pre><span class="cmt">// Brute Force BFS — O(n² × k) where k = distinct primes</span>
+<span class="kw">class</span> <span class="type">Solution</span> {
+<span class="kw">public</span>:
+    <span class="cmt">// Simple primality check — O(√n)</span>
+    <span class="type">bool</span> <span class="fn">isPrime</span>(<span class="type">int</span> x) {
+        <span class="kw">if</span> (x &lt; <span class="num">2</span>) <span class="kw">return</span> <span class="kw">false</span>;
+        <span class="kw">for</span> (<span class="type">int</span> i = <span class="num">2</span>; i * i &lt;= x; i++)
+            <span class="kw">if</span> (x % i == <span class="num">0</span>) <span class="kw">return</span> <span class="kw">false</span>;
+        <span class="kw">return</span> <span class="kw">true</span>;
+    }
+
+    <span class="type">int</span> <span class="fn">minJumps</span>(vector&lt;<span class="type">int</span>&gt;&amp; nums) {
+        <span class="type">int</span> n = nums.size();
+        vector&lt;<span class="type">bool</span>&gt; seen(n, <span class="kw">false</span>);
+        queue&lt;<span class="type">int</span>&gt; q;
+        q.push(<span class="num">0</span>); seen[<span class="num">0</span>] = <span class="kw">true</span>;
+        <span class="type">int</span> res = <span class="num">0</span>;
+
+        <span class="kw">while</span> (!q.empty()) {
+            <span class="type">int</span> sz = q.size();
+            <span class="kw">while</span> (sz--) {
+                <span class="type">int</span> i = q.front(); q.pop();
+                <span class="kw">if</span> (i == n - <span class="num">1</span>) <span class="kw">return</span> res;
+
+                <span class="cmt">// Adjacent moves</span>
+                <span class="kw">if</span> (i &gt; <span class="num">0</span> &amp;&amp; !seen[i-<span class="num">1</span>]) { seen[i-<span class="num">1</span>] = <span class="kw">true</span>; q.push(i-<span class="num">1</span>); }
+                <span class="kw">if</span> (i &lt; n-<span class="num">1</span> &amp;&amp; !seen[i+<span class="num">1</span>]) { seen[i+<span class="num">1</span>] = <span class="kw">true</span>; q.push(i+<span class="num">1</span>); }
+
+                <span class="cmt">// Brute-force teleport: scan entire array ← SLOW!</span>
+                <span class="kw">if</span> (<span class="fn">isPrime</span>(nums[i])) {
+                    <span class="type">int</span> p = nums[i];
+                    <span class="kw">for</span> (<span class="type">int</span> j = <span class="num">0</span>; j &lt; n; j++) {  <span class="cmt">// O(n) per node!</span>
+                        <span class="kw">if</span> (!seen[j] &amp;&amp; nums[j] % p == <span class="num">0</span>) {
+                            seen[j] = <span class="kw">true</span>;
+                            q.push(j);
+                        }
+                    }
+                }
+            }
+            res++;
+        }
+        <span class="kw">return</span> -<span class="num">1</span>;
+    }
+};</pre>
+    <div class="complexity-row">
+      <span class="pill bad">⏱ Time: O(n² × k)</span>
+      <span class="pill space">🗂 Space: O(n)</span>
+      <span class="pill bad">❌ TLE for n = 10⁵</span>
+    </div>
+    <p style="margin-top:1rem;color:#fca5a5">⚠️ Problem: For every prime node, we scan ALL n indices. With n = 10⁵ and many primes, this is catastrophically slow.</p>
+  </div>
+</div>
+
+<!-- ══════════ BETTER ══════════ -->
+<div id="tab-better" class="section">
+  <div class="card">
+    <div class="card-title">⚡ Better — BFS + Prime Factor Precomputation</div>
+    <p>Precompute prime factors for every number using Sieve of Eratosthenes. Build <strong>edge buckets</strong> mapping each prime to all indices divisible by it.</p>
+    <p>But still iterate the bucket every time — no clearing optimization yet.</p>
+    <pre><span class="cmt">// Better: Sieve + prime buckets, but no clearing ← still possible TLE</span>
+<span class="kw">const</span> <span class="type">int</span> MX = <span class="num">1000001</span>;
+vector&lt;<span class="type">int</span>&gt; factors[MX];
+
+<span class="cmt">// Sieve: O(MAX log log MAX)</span>
+<span class="type">bool</span> init = []() {
+    <span class="kw">for</span> (<span class="type">int</span> i = <span class="num">2</span>; i &lt; MX; ++i)
+        <span class="kw">if</span> (factors[i].empty())            <span class="cmt">// i is prime</span>
+            <span class="kw">for</span> (<span class="type">int</span> j = i; j &lt; MX; j += i)
+                factors[j].push_back(i);
+    <span class="kw">return</span> <span class="kw">true</span>;
+}();
+
+<span class="kw">class</span> <span class="type">Solution</span> {
+<span class="kw">public</span>:
+    <span class="type">int</span> <span class="fn">minJumps</span>(vector&lt;<span class="type">int</span>&gt;&amp; nums) {
+        <span class="type">int</span> n = nums.size();
+        unordered_map&lt;<span class="type">int</span>, vector&lt;<span class="type">int</span>&gt;&gt; edges;
+
+        <span class="kw">for</span> (<span class="type">int</span> i = <span class="num">0</span>; i &lt; n; i++)
+            <span class="kw">for</span> (<span class="type">int</span> p : factors[nums[i]])
+                edges[p].push_back(i);
+
+        vector&lt;<span class="type">bool</span>&gt; seen(n, <span class="kw">false</span>);
+        vector&lt;<span class="type">int</span>&gt; q = {<span class="num">0</span>};
+        seen[<span class="num">0</span>] = <span class="kw">true</span>;
+        <span class="type">int</span> res = <span class="num">0</span>;
+
+        <span class="kw">while</span> (!q.empty()) {
+            vector&lt;<span class="type">int</span>&gt; q2;
+            <span class="kw">for</span> (<span class="type">int</span> i : q) {
+                <span class="kw">if</span> (i == n-<span class="num">1</span>) <span class="kw">return</span> res;
+                <span class="kw">if</span> (i &gt; <span class="num">0</span> &amp;&amp; !seen[i-<span class="num">1</span>]) { seen[i-<span class="num">1</span>] = <span class="kw">true</span>; q2.push_back(i-<span class="num">1</span>); }
+                <span class="kw">if</span> (i &lt; n-<span class="num">1</span> &amp;&amp; !seen[i+<span class="num">1</span>]) { seen[i+<span class="num">1</span>] = <span class="kw">true</span>; q2.push_back(i+<span class="num">1</span>); }
+
+                <span class="cmt">// Prime teleport via bucket — but bucket NOT cleared</span>
+                <span class="kw">if</span> (factors[nums[i]].size() == <span class="num">1</span> &amp;&amp;
+                    factors[nums[i]][<span class="num">0</span>] == nums[i]) {
+                    <span class="kw">for</span> (<span class="type">int</span> j : edges[nums[i]])  <span class="cmt">// bucket re-traversed!</span>
+                        <span class="kw">if</span> (!seen[j]) { seen[j] = <span class="kw">true</span>; q2.push_back(j); }
+                    <span class="cmt">// ← missing edges[p].clear();</span>
+                }
+            }
+            q = move(q2);
+            res++;
+        }
+        <span class="kw">return</span> -<span class="num">1</span>;
+    }
+};</pre>
+    <div class="complexity-row">
+      <span class="pill time">⏱ Sieve: O(MAX log log MAX)</span>
+      <span class="pill bad">⏱ BFS: O(n × bucket_size) worst</span>
+      <span class="pill space">🗂 Space: O(n + MAX)</span>
+    </div>
+    <p style="margin-top:1rem;color:#fcd34d">⚠️ Without <code>edges[p].clear()</code>, the same bucket is re-traversed each time a prime node is processed — exponential redundancy.</p>
+  </div>
+</div>
+
+<!-- ══════════ OPTIMAL ══════════ -->
+<div id="tab-optimal" class="section">
+  <div class="card">
+    <div class="card-title">🚀 Optimal — BFS + Sieve + Bucket Clearing</div>
+    <p>The single most important insight: <strong style="color:#fbbf24">clear the bucket after processing it once.</strong> Since all nodes in a bucket are at the same BFS distance, they only need to be processed once. Clearing prevents re-processing.</p>
+    <pre><span class="kw">const</span> <span class="type">int</span> MX = <span class="num">1000001</span>;
+vector&lt;<span class="type">int</span>&gt; factors[MX];
+
+<span class="cmt">// ✅ Global sieve — runs ONCE at startup</span>
+<span class="type">bool</span> initialized = []() {
+    <span class="kw">for</span> (<span class="type">int</span> i = <span class="num">2</span>; i &lt; MX; ++i)
+        <span class="kw">if</span> (factors[i].empty())
+            <span class="kw">for</span> (<span class="type">int</span> j = i; j &lt; MX; j += i)
+                factors[j].push_back(i);
+    <span class="kw">return</span> <span class="kw">true</span>;
+}();
+
+<span class="kw">class</span> <span class="type">Solution</span> {
+<span class="kw">public</span>:
+    <span class="type">int</span> <span class="fn">minJumps</span>(vector&lt;<span class="type">int</span>&gt;&amp; nums) {
+        <span class="type">int</span> n = nums.size();
+        unordered_map&lt;<span class="type">int</span>, vector&lt;<span class="type">int</span>&gt;&gt; edges;
+
+        <span class="cmt">// Build prime buckets: edges[p] = all indices with p | nums[i]</span>
+        <span class="kw">for</span> (<span class="type">int</span> i = <span class="num">0</span>; i &lt; n; ++i)
+            <span class="kw">for</span> (<span class="type">int</span> p : factors[nums[i]])
+                edges[p].push_back(i);
+
+        <span class="type">int</span> res = <span class="num">0</span>;
+        vector&lt;<span class="type">bool</span>&gt; seen(n, <span class="kw">false</span>);
+        seen[<span class="num">0</span>] = <span class="kw">true</span>;
+        vector&lt;<span class="type">int</span>&gt; q = {<span class="num">0</span>};
+
+        <span class="kw">while</span> (!q.empty()) {
+            vector&lt;<span class="type">int</span>&gt; q2;
+
+            <span class="kw">for</span> (<span class="type">int</span> i : q) {
+
+                <span class="kw">if</span> (i == n - <span class="num">1</span>) <span class="kw">return</span> res;  <span class="cmt">// ✅ Reached end</span>
+
+                <span class="cmt">// ✅ Adjacent steps</span>
+                <span class="kw">if</span> (i &gt; <span class="num">0</span> &amp;&amp; !seen[i-<span class="num">1</span>]) {
+                    seen[i-<span class="num">1</span>] = <span class="kw">true</span>;
+                    q2.push_back(i-<span class="num">1</span>);
+                }
+                <span class="kw">if</span> (i &lt; n-<span class="num">1</span> &amp;&amp; !seen[i+<span class="num">1</span>]) {
+                    seen[i+<span class="num">1</span>] = <span class="kw">true</span>;
+                    q2.push_back(i+<span class="num">1</span>);
+                }
+
+                <span class="cmt">// ✅ Prime teleportation — correct prime check</span>
+                <span class="kw">if</span> (factors[nums[i]].size() == <span class="num">1</span> &amp;&amp;
+                    factors[nums[i]][<span class="num">0</span>] == nums[i]) {
+
+                    <span class="type">int</span> p = nums[i];
+                    <span class="kw">for</span> (<span class="type">int</span> j : edges[p]) {
+                        <span class="kw">if</span> (!seen[j]) {
+                            seen[j] = <span class="kw">true</span>;
+                            q2.push_back(j);
+                        }
+                    }
+
+                    edges[p].clear();  <span class="cmt">// 🔑 KEY OPTIMIZATION</span>
+                }
+            }
+            q = move(q2);
+            res++;
+        }
+        <span class="kw">return</span> -<span class="num">1</span>;
+    }
+};</pre>
+    <div class="complexity-row">
+      <span class="pill time">⏱ Time: O(n log MAX)</span>
+      <span class="pill space">🗂 Space: O(n + MAX)</span>
+      <span class="pill" style="background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#6ee7b7">✅ Passes n = 10⁵</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔑 Why Clearing Works</div>
+    <div class="algo-steps">
+      <div class="algo-step"><p>All indices in <code style="color:#fbbf24">edges[p]</code> are reachable from <em>any</em> prime-<code style="color:#fbbf24">p</code> node in one jump.</p></div>
+      <div class="algo-step"><p>Once the BFS level containing the first prime-<code style="color:#fbbf24">p</code> node processes that bucket, <strong>all nodes in the bucket are added to the next BFS level.</strong></p></div>
+      <div class="algo-step"><p>Any later prime-<code style="color:#fbbf24">p</code> node in the same or future levels would only see <strong>already-visited</strong> nodes in that bucket.</p></div>
+      <div class="algo-step"><p>Clearing avoids iterating an empty-to-us bucket. Combined with <code>seen[]</code>, this is the key to linear-time BFS.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ COMPARE ══════════ -->
+<div id="tab-compare" class="section">
+  <div class="compare-grid">
+    <div class="approach-card brute">
+      <div class="approach-title">🐢 Brute Force</div>
+      <p>For each prime node, <strong>scan all n indices</strong> to find teleport targets. No preprocessing.</p>
+      <div class="complexity-row" style="flex-direction:column;gap:.4rem">
+        <span class="pill bad">⏱ O(n² × k)</span>
+        <span class="pill space">🗂 O(n)</span>
+        <span class="pill bad">❌ TLE n=10⁵</span>
+      </div>
+    </div>
+    <div class="approach-card better">
+      <div class="approach-title">⚡ Better</div>
+      <p>Sieve + prime buckets built upfront. Teleport via bucket. <strong>No clearing</strong> — buckets re-traversed.</p>
+      <div class="complexity-row" style="flex-direction:column;gap:.4rem">
+        <span class="pill time">⏱ Sieve: O(MAX log log MAX)</span>
+        <span class="pill bad">⏱ BFS: O(n × bucket) worst</span>
+        <span class="pill bad">⚠️ Possible TLE</span>
+      </div>
+    </div>
+    <div class="approach-card optimal">
+      <div class="approach-title">🚀 Optimal</div>
+      <p>Sieve + prime buckets + <code style="color:#34d399">edges[p].clear()</code>. Each bucket processed <strong>exactly once</strong>.</p>
+      <div class="complexity-row" style="flex-direction:column;gap:.4rem">
+        <span class="pill time">⏱ O(n log MAX)</span>
+        <span class="pill space">🗂 O(n + MAX)</span>
+        <span class="pill" style="background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#6ee7b7">✅ Accepted</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Concept Map</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div>
+        <p style="color:#e2e8f0;margin-bottom:.5rem"><strong>Concepts Used</strong></p>
+        <div style="display:flex;flex-direction:column;gap:.4rem">
+          <div style="display:flex;align-items:center;gap:.6rem;padding:.4rem .8rem;background:rgba(124,58,237,.1);border-radius:7px;font-family:var(--mono);font-size:.75rem">
+            <span style="color:#a78bfa">✅</span> BFS Shortest Path
+          </div>
+          <div style="display:flex;align-items:center;gap:.6rem;padding:.4rem .8rem;background:rgba(6,182,212,.1);border-radius:7px;font-family:var(--mono);font-size:.75rem">
+            <span style="color:#67e8f9">✅</span> Sieve of Eratosthenes
+          </div>
+          <div style="display:flex;align-items:center;gap:.6rem;padding:.4rem .8rem;background:rgba(245,158,11,.1);border-radius:7px;font-family:var(--mono);font-size:.75rem">
+            <span style="color:#fbbf24">✅</span> Prime Factorization
+          </div>
+          <div style="display:flex;align-items:center;gap:.6rem;padding:.4rem .8rem;background:rgba(16,185,129,.1);border-radius:7px;font-family:var(--mono);font-size:.75rem">
+            <span style="color:#34d399">✅</span> Graph Theory
+          </div>
+          <div style="display:flex;align-items:center;gap:.6rem;padding:.4rem .8rem;background:rgba(236,72,153,.1);border-radius:7px;font-family:var(--mono);font-size:.75rem">
+            <span style="color:#f472b6">✅</span> Hash Maps + Optimization
+          </div>
+        </div>
+      </div>
+      <div>
+        <p style="color:#e2e8f0;margin-bottom:.5rem"><strong>Common Mistakes</strong></p>
+        <div style="display:flex;flex-direction:column;gap:.4rem">
+          <div style="padding:.5rem .8rem;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:7px;font-size:.75rem;color:#fca5a5">
+            ❌ <code>factors[x].size()==1</code> is wrong for composite numbers like 8, 9, 27
+          </div>
+          <div style="padding:.5rem .8rem;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:7px;font-size:.75rem;color:#fca5a5">
+            ❌ Forgetting <code>edges[p].clear()</code> causes TLE
+          </div>
+          <div style="padding:.5rem .8rem;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:7px;font-size:.75rem;color:#fca5a5">
+            ❌ Using Dijkstra — all edges are weight 1, BFS is sufficient
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ VISUALIZER ══════════ -->
+<div id="tab-visualizer" class="section">
+  <div class="card">
+    <div class="card-title">🎮 Interactive BFS Visualizer</div>
+    <div class="viz-controls">
+      <label>Array:</label>
+      <input type="text" id="arrInput" value="1,2,4,6,9,3" placeholder="e.g. 1,2,4,6,9,3"/>
+      <button class="btn btn-primary" onclick="initViz()">▶ Load</button>
+      <button class="btn btn-secondary" onclick="loadPreset(0)">Ex 1</button>
+      <button class="btn btn-secondary" onclick="loadPreset(1)">Ex 2</button>
+      <button class="btn btn-secondary" onclick="loadPreset(2)">Ex 3</button>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#1e3a5f;border:2px solid #475569"></div>Unvisited</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(124,58,237,.3);border:2px solid #7c3aed"></div>Prime</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(245,158,11,.2);border:2px solid #f59e0b"></div>Current Level</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(16,185,129,.15);border:2px solid #10b981"></div>Visited</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(236,72,153,.2);border:2px solid #ec4899"></div>Teleport Source</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(6,182,212,.2);border:2px solid #06b6d4"></div>Teleport Dest</div>
+    </div>
+
+    <div id="arrDisplay" class="array-display"></div>
+
+    <div class="bfs-info">
+      <div class="bfs-stat"><div class="label">BFS Level</div><div class="value" id="statLevel">–</div></div>
+      <div class="bfs-stat"><div class="label">Jumps</div><div class="value" id="statJumps">–</div></div>
+      <div class="bfs-stat"><div class="label">Queue Size</div><div class="value" id="statQueue">–</div></div>
+      <div class="bfs-stat"><div class="label">Visited</div><div class="value" id="statVisited">–</div></div>
+      <div class="bfs-stat"><div class="label">Answer</div><div class="value" id="statAnswer" style="color:#34d399">–</div></div>
+    </div>
+
+    <div id="bucketDisplay" style="margin-bottom:1rem">
+      <p style="font-size:.72rem;color:var(--muted);font-family:var(--mono);margin-bottom:.5rem">PRIME BUCKETS</p>
+      <div id="bucketsRow" class="prime-buckets"></div>
+    </div>
+
+    <div id="pathDisplay" class="path-display" style="display:none">
+      <span style="color:var(--muted);font-size:.7rem;margin-right:.5rem">PATH:</span>
+      <span id="pathNodes"></span>
+    </div>
+
+    <div class="step-controls">
+      <button class="btn btn-primary" id="btnStep" onclick="stepForward()">⏭ Step Forward</button>
+      <button class="btn btn-secondary" id="btnAuto" onclick="toggleAuto()">▶ Auto Play</button>
+      <button class="btn btn-secondary" onclick="resetViz()">↺ Reset</button>
+      <label style="font-size:.75rem;color:var(--muted);font-family:var(--mono)">Speed:</label>
+      <input type="range" id="speedSlider" min="100" max="1500" value="700" oninput="updateSpeed()"/>
+      <span id="speedLabel" style="font-size:.72rem;color:var(--muted);font-family:var(--mono)">800ms</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📜 Step Log</div>
+    <div class="step-log" id="stepLog">
+      <div class="log-entry" style="color:#475569">// Load an array and press Step Forward to begin...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── UTILITIES ───────────────────────────────────────────────
+const PRESETS = [
+  [1,2,4,6],
+  [1,3,5,7],
+  [2,3,6,4,9,5,15]
+];
+
+function showTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function loadPreset(i) {
+  document.getElementById('arrInput').value = PRESETS[i].join(',');
+  initViz();
+}
+
+// ─── PRIME SIEVE ─────────────────────────────────────────────
+const MX = 10001;
+const factors = Array.from({length: MX}, () => []);
+
+(function sieve() {
+  for (let i = 2; i < MX; i++) {
+    if (factors[i].length === 0) { // i is prime
+      for (let j = i; j < MX; j += i) {
+        factors[j].push(i);
+      }
+    }
+  }
+})();
+
+function isPrime(x) {
+  return x >= 2 && factors[x].length === 1 && factors[x][0] === x;
+}
+
+// ─── VIZ STATE ────────────────────────────────────────────────
+let nums = [], n = 0;
+let seen = [], edges = {}, parent = [];
+let bfsLevels = [];    // array of arrays
+let currentLevel = -1;
+let currentNodeInLevel = 0;
+let stepPhase = 0;     // 0=init 1=processing 2=done
+let autoTimer = null;
+let autoInterval = 700;
+let totalJumps = 0;
+let answer = -1;
+let log = [];
+let pathTo = {};  // index -> path array
+
+function initViz() {
+  const raw = document.getElementById('arrInput').value;
+  const parsed = raw.split(',').map(s => parseInt(s.trim())).filter(x => !isNaN(x));
+  if (parsed.length < 2) { alert('Need at least 2 elements'); return; }
+  nums = parsed;
+  n = nums.length;
+  resetViz(true);
+}
+
+function resetViz(full = false) {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; document.getElementById('btnAuto').textContent = '▶ Auto Play'; }
+
+  seen = new Array(n).fill(false);
+  edges = {};
+  parent = new Array(n).fill(-1);
+  pathTo = {};
+
+  // Build prime buckets
+  for (let i = 0; i < n; i++) {
+    for (let p of factors[Math.min(nums[i], MX-1)]) {
+      if (!edges[p]) edges[p] = [];
+      edges[p].push(i);
+    }
+  }
+
+  seen[0] = true;
+  pathTo[0] = [0];
+  bfsLevels = [[0]];
+  currentLevel = 0;
+  currentNodeInLevel = 0;
+  stepPhase = 0;
+  totalJumps = 0;
+  answer = -1;
+  log = [];
+
+  updateStats();
+  renderArray([0], [], []);
+  renderBuckets();
+
+  document.getElementById('stepLog').innerHTML = '<div class="log-entry" style="color:#475569">// BFS initialized. Index 0 = START. Press Step Forward.</div>';
+  document.getElementById('pathDisplay').style.display = 'none';
+  document.getElementById('statAnswer').textContent = '–';
+  document.getElementById('statAnswer').style.color = '#34d399';
+  document.getElementById('btnStep').disabled = false;
+
+  addLog(`🟢 Start BFS from index 0 (value: ${nums[0]})`, 'move');
+}
+
+function addLog(msg, cls = '') {
+  log.push({msg, cls});
+  const div = document.getElementById('stepLog');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry ' + cls;
+  entry.innerHTML = `<span class="step-num">[L${totalJumps}]</span> ${msg}`;
+  div.appendChild(entry);
+  div.scrollTop = div.scrollHeight;
+}
+
+function updateStats() {
+  document.getElementById('statLevel').textContent = totalJumps;
+  document.getElementById('statJumps').textContent = totalJumps;
+  const currentQueue = bfsLevels[currentLevel] || [];
+  document.getElementById('statQueue').textContent = currentQueue.length - currentNodeInLevel;
+  document.getElementById('statVisited').textContent = seen.filter(Boolean).length;
+}
+
+function renderArray(currentNodes, teleportSrc, teleportDst) {
+  const display = document.getElementById('arrDisplay');
+  display.innerHTML = '';
+
+  for (let i = 0; i < n; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'arr-cell';
+    const val = nums[i];
+    const prime = isPrime(val);
+
+    if (i === 0) cell.classList.add('start');
+    else if (i === n-1) cell.classList.add('end');
+
+    if (teleportSrc.includes(i)) {
+      cell.classList.add('teleport-src');
+    } else if (teleportDst.includes(i)) {
+      cell.classList.add('teleport-dst');
+    } else if (currentNodes.includes(i)) {
+      cell.classList.add('current');
+    } else if (seen[i]) {
+      cell.classList.add('visited');
+    } else if (prime) {
+      cell.classList.add('prime');
+    }
+
+    let tagText = '';
+    let tagStyle = '';
+    if (i === 0 && i === n-1) { tagText = 'S/E'; tagStyle = 'background:rgba(249,115,22,.2);color:#fb923c'; }
+    else if (i === 0) { tagText = 'START'; tagStyle = 'background:rgba(16,185,129,.2);color:#6ee7b7'; }
+    else if (i === n-1) { tagText = 'END'; tagStyle = 'background:rgba(249,115,22,.2);color:#fb923c'; }
+    else if (prime) { tagText = 'PRIME'; tagStyle = ''; }
+    else if (val > 1) {
+      const fs = factors[Math.min(val, MX-1)];
+      tagText = fs.join('×') || '';
+      tagStyle = 'background:rgba(100,116,139,.1);color:#64748b';
+    }
+
+    cell.innerHTML = `
+      <span class="idx">${i}</span>
+      <span class="val">${val}</span>
+      ${tagText ? `<span class="tag" style="${tagStyle}">${tagText}</span>` : ''}
+    `;
+    display.appendChild(cell);
+  }
+}
+
+function renderBuckets() {
+  const row = document.getElementById('bucketsRow');
+  row.innerHTML = '';
+  for (const [p, idxs] of Object.entries(edges)) {
+    if (idxs.length === 0) continue;
+    const b = document.createElement('div');
+    b.className = 'bucket';
+    b.innerHTML = `<span class="bp">p=${p}</span>: [<span class="bi">${idxs.join(', ')}</span>]`;
+    row.appendChild(b);
+  }
+  if (row.innerHTML === '') {
+    row.innerHTML = '<span style="font-size:.72rem;color:var(--muted);font-family:var(--mono)">All buckets cleared ✓</span>';
+  }
+}
+
+function stepForward() {
+  if (stepPhase === 2) return;
+
+  const level = bfsLevels[currentLevel];
+  if (!level || currentNodeInLevel >= level.length) {
+    // Advance to next level
+    if (!bfsLevels[currentLevel + 1] || bfsLevels[currentLevel + 1].length === 0) {
+      // BFS done
+      stepPhase = 2;
+      addLog('❌ Cannot reach end. Answer: -1', 'found');
+      document.getElementById('statAnswer').textContent = '-1';
+      document.getElementById('statAnswer').style.color = '#ef4444';
+      document.getElementById('btnStep').disabled = true;
+      return;
+    }
+    currentLevel++;
+    currentNodeInLevel = 0;
+    totalJumps++;
+    addLog(`📦 Processing BFS Level ${totalJumps}`, '');
+  }
+
+  const i = bfsLevels[currentLevel][currentNodeInLevel];
+  currentNodeInLevel++;
+
+  // Check if reached end
+  if (i === n - 1) {
+    stepPhase = 2;
+    answer = totalJumps;
+    document.getElementById('statAnswer').textContent = answer;
+    addLog(`🎉 Reached END (index ${n-1}) in ${answer} jumps!`, 'found');
+    renderArray([i], [], []);
+    showPath(i);
+    updateStats();
+    document.getElementById('btnStep').disabled = true;
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; document.getElementById('btnAuto').textContent = '▶ Auto Play'; }
+    return;
+  }
+
+  let next = [];
+  let teleportSrc = [];
+  let teleportDst = [];
+
+  // Adjacent
+  if (i > 0 && !seen[i-1]) {
+    seen[i-1] = true;
+    parent[i-1] = i;
+    pathTo[i-1] = [...(pathTo[i]||[i]), i-1];
+    next.push(i-1);
+    addLog(`↔ Adjacent: ${i} → ${i-1} (val=${nums[i-1]})`, 'move');
+  }
+  if (i < n-1 && !seen[i+1]) {
+    seen[i+1] = true;
+    parent[i+1] = i;
+    pathTo[i+1] = [...(pathTo[i]||[i]), i+1];
+    next.push(i+1);
+    addLog(`↔ Adjacent: ${i} → ${i+1} (val=${nums[i+1]})`, 'move');
+  }
+
+  // Prime teleport
+  if (isPrime(nums[i])) {
+    const p = nums[i];
+    teleportSrc = [i];
+    const bucket = edges[p] || [];
+    let teleported = 0;
+    for (const j of bucket) {
+      if (!seen[j]) {
+        seen[j] = true;
+        parent[j] = i;
+        pathTo[j] = [...(pathTo[i]||[i]), j];
+        next.push(j);
+        teleportDst.push(j);
+        teleported++;
+      }
+    }
+    if (teleported > 0) {
+      addLog(`🚀 Teleport (p=${p}) from ${i}: → [${teleportDst.join(', ')}]`, 'teleport');
+    }
+    edges[p] = [];  // Clear bucket!
+    renderBuckets();
+  }
+
+  if (!bfsLevels[currentLevel + 1]) bfsLevels[currentLevel + 1] = [];
+  bfsLevels[currentLevel + 1].push(...next);
+
+  renderArray([i], teleportSrc, teleportDst);
+  updateStats();
+}
+
+function showPath(endIdx) {
+  const path = pathTo[endIdx] || [];
+  const display = document.getElementById('pathDisplay');
+  const nodes = document.getElementById('pathNodes');
+  if (path.length === 0) { display.style.display = 'none'; return; }
+
+  display.style.display = 'flex';
+  nodes.innerHTML = path.map((idx, ki) => {
+    const isTeleport = ki > 0 && Math.abs(path[ki] - path[ki-1]) > 1;
+    return `${ki > 0 ? '<span class="path-arrow">' + (isTeleport ? '⚡→' : '→') + '</span>' : ''}<span class="path-node ${isTeleport ? 'teleport-node' : ''}">${idx}<sub style="font-size:.55rem">(${nums[idx]})</sub></span>`;
+  }).join('');
+}
+
+function toggleAuto() {
+  if (autoTimer) {
+    clearInterval(autoTimer);
+    autoTimer = null;
+    document.getElementById('btnAuto').textContent = '▶ Auto Play';
+  } else {
+    document.getElementById('btnAuto').textContent = '⏸ Pause';
+    autoTimer = setInterval(() => {
+      if (stepPhase === 2) {
+        clearInterval(autoTimer); autoTimer = null;
+        document.getElementById('btnAuto').textContent = '▶ Auto Play';
+        return;
+      }
+      stepForward();
+    }, autoInterval);
+  }
+}
+
+function updateSpeed() {
+  const v = parseInt(document.getElementById('speedSlider').value);
+  autoInterval = 1600 - v;
+  document.getElementById('speedLabel').textContent = autoInterval + 'ms';
+  if (autoTimer) {
+    clearInterval(autoTimer);
+    autoTimer = setInterval(() => {
+      if (stepPhase === 2) { clearInterval(autoTimer); autoTimer = null; document.getElementById('btnAuto').textContent = '▶ Auto Play'; return; }
+      stepForward();
+    }, autoInterval);
+  }
+}
+
+// Boot
+document.addEventListener('DOMContentLoaded', () => {
+  nums = [1,2,4,6];
+  n = nums.length;
+  document.getElementById('arrInput').value = nums.join(',');
+  resetViz(true);
+});
+</script>
+</body>
+</html>
